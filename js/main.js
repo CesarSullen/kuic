@@ -207,20 +207,11 @@ function resetViewFilters() {
 	updateFilterUI();
 }
 
-// Close editing with Enter and restore default if empty
-function setupEditableText(element, defaultText, onSave) {
-	element.addEventListener("keydown", (e) => {
-		if (e.key === "Enter") {
-			e.preventDefault();
-			element.blur();
-		}
-	});
-
-	element.addEventListener("blur", () => {
-		const value = element.textContent.trim() || defaultText;
-		element.textContent = value;
-		onSave(value);
-	});
+// Remove tasks left without text, except the one just created
+function discardEmptyTasks() {
+	const before = taskList.length;
+	taskList = taskList.filter((t) => t.title.trim() !== "" || t.id === lastCreatedTaskId);
+	return taskList.length !== before;
 }
 
 // Close the swiped card on outside touch
@@ -397,8 +388,25 @@ function createTaskCard(task) {
 		saveToStorage();
 	});
 
-	// Restore default title if empty
-	setupEditableText(title, DEFAULT_TASK_TITLE, (value) => {
+	// Enter saves the task and opens a new one, or just closes an empty one
+	title.addEventListener("keydown", (e) => {
+		if (e.key !== "Enter" || e.isComposing) return;
+		e.preventDefault();
+
+		const hasText = title.textContent.trim() !== "";
+		title.blur();
+		if (hasText) addTaskToColumn(task.columnId);
+	});
+
+	// Save the title on blur, or delete the task if it has no text
+	title.addEventListener("blur", () => {
+		const value = title.textContent.trim();
+		if (!value) {
+			deleteTask(task, { silent: true });
+			return;
+		}
+
+		title.textContent = value;
 		task.title = value;
 		updatePlaceholder();
 		saveToStorage();
@@ -472,14 +480,16 @@ function addTaskToColumn(columnId) {
 	focusTaskTitle(newTask.id);
 }
 
-// Delete a task and offer to undo it
-function deleteTask(task) {
+// Delete a task and offer to undo it, silent skips the toast
+function deleteTask(task, { silent = false } = {}) {
 	const index = taskList.indexOf(task);
 	if (index === -1) return;
 
 	taskList.splice(index, 1);
 	saveToStorage();
 	renderBoard();
+
+	if (silent) return;
 
 	showToast("Tarea eliminada", {
 		actionText: "Deshacer",
@@ -603,6 +613,9 @@ board.addEventListener("scroll", () => {
 
 // Render the board
 function renderBoard() {
+	// Tasks without text never stay on the board
+	if (discardEmptyTasks()) saveToStorage();
+
 	board.innerHTML = "";
 	closeOpenCard = null;
 
