@@ -116,13 +116,17 @@ function loadFromStorage() {
 		const savedColumns = readSavedArray("columns");
 		const savedTasks = readSavedArray("tasks");
 
-		// Only replace the in-memory data when there is something saved
-		if (savedColumns) columnList = savedColumns;
-		if (savedTasks) taskList = savedTasks;
+		const columns = savedColumns || columnList;
+		const tasks = savedTasks || taskList;
 		storageWritable = true;
 
-		const json = JSON.stringify(columnList) + JSON.stringify(taskList);
-		const changed = lastSavedJson !== "" && json !== lastSavedJson;
+		// Keep the same objects when nothing changed, the cards on screen point to them
+		const json = JSON.stringify(columns) + JSON.stringify(tasks);
+		if (json === lastSavedJson) return false;
+
+		const changed = lastSavedJson !== "";
+		columnList = columns;
+		taskList = tasks;
 		lastSavedJson = json;
 		return changed;
 	} catch (err) {
@@ -480,6 +484,24 @@ function addTaskToColumn(columnId) {
 	focusTaskTitle(newTask.id);
 }
 
+// Take one card off the board without rebuilding the rest
+function removeTaskCard(task) {
+	const card = board.querySelector(`.task-card[data-task-id="${task.id}"]`);
+	if (!card) return;
+
+	const body = card.parentElement;
+	card.remove();
+	if (!body.querySelector(".task-card")) {
+		const emptyState = document.createElement("p");
+		emptyState.classList.add("empty-state");
+		emptyState.textContent = isFiltering() ? "Sin resultados" : "Sin tareas";
+		body.appendChild(emptyState);
+	}
+
+	updateTaskCounters();
+	if (isFiltering()) renderTabs();
+}
+
 // Delete a task and offer to undo it, silent skips the toast
 function deleteTask(task, { silent = false } = {}) {
 	const index = taskList.indexOf(task);
@@ -487,9 +509,14 @@ function deleteTask(task, { silent = false } = {}) {
 
 	taskList.splice(index, 1);
 	saveToStorage();
-	renderBoard();
 
-	if (silent) return;
+	// A silent delete runs on blur, rebuilding the board there would swallow the next tap
+	if (silent) {
+		removeTaskCard(task);
+		return;
+	}
+
+	renderBoard();
 
 	showToast("Tarea eliminada", {
 		actionText: "Deshacer",
