@@ -1,5 +1,5 @@
 // Cache version
-const CACHE_NAME = "kuic-v1.2.0";
+const CACHE_NAME = "kuic-v1.2.1";
 
 const STATIC_ASSETS = [
   // Page
