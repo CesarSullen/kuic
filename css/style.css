@@ -469,6 +469,37 @@ body.settings-open .floating-btn {
 	min-width: 100%;
 }
 
+/* Drag to reorder */
+.drag-handle {
+	width: 36px;
+	height: 40px;
+	padding: 8px;
+	background: transparent;
+	cursor: grab;
+	touch-action: none;
+	opacity: 0.5;
+}
+
+.drag-handle img {
+	width: 100%;
+	height: 100%;
+}
+
+/* Row lifted while it is dragged */
+.settings-row.dragging,
+.task-card.dragging {
+	z-index: 2;
+	border-radius: var(--border-radius);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+	transition:
+		box-shadow 0.2s ease,
+		background-color 0.2s ease;
+}
+
+.settings-row.dragging {
+	background: #333;
+}
+
 /* Task Cards */
 .task-card {
 	border-radius: var(--border-radius);
@@ -560,9 +591,22 @@ body.settings-open .floating-btn {
 	transform: translateY(-20px) scale(0.5);
 }
 
+.task-card.dragging .task-content-wrapper {
+	background: #333;
+	transition:
+		transform 0.3s ease,
+		background-color 0.2s ease;
+}
+
 .task-card.completed .task-title {
 	text-decoration-color: currentColor;
 	opacity: 0.6;
+}
+
+/* Handle on the right, with negative margins so the row keeps its height */
+.task-card .drag-handle {
+	flex: 0 0 auto;
+	margin: -8px -8px -8px 0;
 }
 
 .task-info-container {
@@ -621,6 +665,11 @@ body.settings-open .floating-btn {
 .delete-btn-icon img {
 	width: 30px;
 	height: 30px;
+}
+
+/* Icon grows once the swipe is long enough to delete */
+.task-card.will-delete .delete-btn-icon img {
+	transform: scale(1.3);
 }
 
 /* Modal */
@@ -863,33 +912,8 @@ body.settings-open .app-content {
 	padding-left: var(--padding-small);
 }
 
-.settings-handle {
-	width: 36px;
-	height: 40px;
-	padding: 8px;
-	background: transparent;
-	cursor: grab;
-	touch-action: none;
-	opacity: 0.5;
-}
-
-.settings-handle img {
-	width: 100%;
-	height: 100%;
-}
-
 .settings-group.reordering {
 	overflow: visible;
-}
-
-.settings-row.dragging {
-	z-index: 2;
-	background: #333;
-	border-radius: var(--border-radius);
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-	transition:
-		box-shadow 0.2s ease,
-		background-color 0.2s ease;
 }
 
 .settings-row + .settings-row {

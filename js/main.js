@@ -5,6 +5,9 @@ const DEFAULT_COLUMN_NAME = "Nueva lista";
 // Delay before a completed task moves
 const REORDER_DELAY = 600;
 
+// Share of the card width a second swipe must cover to delete the task
+const FULL_SWIPE_RATIO = 0.6;
+
 // Main elements
 const board = document.querySelector(".task-board");
 const listTabs = document.getElementById("listTabs");
@@ -223,8 +226,14 @@ document.addEventListener("pointerdown", (e) => {
 	if (closeOpenCard && !e.target.closest(".task-card.open")) closeOpenCard();
 });
 
-// Swipe a card to reveal delete
-function setupSwipe(card, content, deleteBtn, title) {
+// Tell which way a gesture goes once the finger moved enough, diagonals still count as horizontal
+function getGestureAxis(dx, dy) {
+	if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return null;
+	return Math.abs(dx) * 1.2 > Math.abs(dy) ? "x" : "y";
+}
+
+// Swipe a card to reveal delete, a second longer swipe on the opened card deletes the task
+function setupSwipe(card, content, deleteBtn, title, onDelete) {
 	let startX = 0;
 	let startY = 0;
 	let baseX = 0;
@@ -232,8 +241,17 @@ function setupSwipe(card, content, deleteBtn, title) {
 	let axis = null;
 	let tracking = false;
 	let swiped = false;
+	let startedOpen = false;
 
 	const revealWidth = () => deleteBtn.offsetWidth;
+	const fullSwipeX = () => -card.offsetWidth * FULL_SWIPE_RATIO;
+
+	// Slide the card off the screen and then delete the task
+	function slideOut() {
+		content.style.transition = "transform 0.2s ease";
+		content.style.transform = `translateX(-${card.offsetWidth}px)`;
+		setTimeout(onDelete, 200);
+	}
 
 	function close() {
 		setOpen(false);
@@ -261,7 +279,8 @@ function setupSwipe(card, content, deleteBtn, title) {
 
 		startX = e.clientX;
 		startY = e.clientY;
-		baseX = card.classList.contains("open") ? -revealWidth() : 0;
+		startedOpen = card.classList.contains("open");
+		baseX = startedOpen ? -revealWidth() : 0;
 		currentX = baseX;
 		axis = null;
 		tracking = true;
@@ -272,10 +291,10 @@ function setupSwipe(card, content, deleteBtn, title) {
 		const dx = e.clientX - startX;
 		const dy = e.clientY - startY;
 
-		// Lock gesture direction, diagonal swipes still count as horizontal
+		// Lock the gesture direction
 		if (!axis) {
-			if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-			axis = Math.abs(dx) * 1.2 > Math.abs(dy) ? "x" : "y";
+			axis = getGestureAxis(dx, dy);
+			if (!axis) return;
 			if (axis === "x") {
 				swiped = true;
 				content.style.transition = "";
@@ -292,6 +311,9 @@ function setupSwipe(card, content, deleteBtn, title) {
 		// The card follows the finger all the way, so it stretches past the delete area
 		currentX = Math.min(0, Math.max(-card.offsetWidth, baseX + dx));
 		content.style.transform = `translateX(${currentX}px)`;
+
+		// Show that letting go now deletes the task
+		card.classList.toggle("will-delete", startedOpen && currentX <= fullSwipeX());
 	});
 
 	// Keep the page from scrolling once a horizontal swipe started, even if the finger drifts up or down
@@ -311,9 +333,15 @@ function setupSwipe(card, content, deleteBtn, title) {
 		if (swiped) setTimeout(() => (swiped = false), 300);
 
 		if (axis === "x") {
-			// Snap open (with a bounce) or closed
-			const shouldOpen = currentX < -revealWidth() / 2;
-			setOpen(shouldOpen, shouldOpen);
+			card.classList.remove("will-delete");
+
+			if (startedOpen && e.type === "pointerup" && currentX <= fullSwipeX()) {
+				slideOut();
+			} else {
+				// Snap open (with a bounce) or closed
+				const shouldOpen = currentX < -revealWidth() / 2;
+				setOpen(shouldOpen, shouldOpen);
+			}
 		} else if (axis === null && e.type === "pointerup" && card.classList.contains("open")) {
 			// Tapping an opened card closes it
 			setOpen(false);
@@ -327,8 +355,118 @@ function setupSwipe(card, content, deleteBtn, title) {
 	return { wasSwiped: () => swiped };
 }
 
-// Move a completed task after a short delay, never while the user is typing
-// (rebuilding the board would drop the focus and the text being written)
+// Let a row be dragged up or down by its handle, onDrop runs once it is released
+// With waitForVertical the drag only starts on a vertical move, a sideways move is left to the swipe
+function setupReorder(row, handle, { onDrop, onStart = null, waitForVertical = false }) {
+	handle.addEventListener("pointerdown", (e) => {
+		if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+		e.preventDefault();
+		handle.setPointerCapture(e.pointerId);
+
+		const container = row.parentElement;
+		const startX = e.clientX;
+		let startY = e.clientY;
+		let dragging = false;
+
+		const startDrag = () => {
+			dragging = true;
+			if (onStart) onStart();
+			row.classList.add("dragging");
+			container.classList.add("reordering");
+		};
+		if (!waitForVertical) startDrag();
+
+		const onMove = (ev) => {
+			if (!dragging) {
+				const axis = getGestureAxis(ev.clientX - startX, ev.clientY - startY);
+				if (!axis) return;
+				if (axis === "x") {
+					stop();
+					return;
+				}
+				startDrag();
+			}
+
+			row.style.transform = `translateY(${ev.clientY - startY}px)`;
+
+			// Swap places with a neighbour when the dragged row crosses its middle
+			const center = row.getBoundingClientRect().top + row.offsetHeight / 2;
+			const prev = row.previousElementSibling;
+			const next = row.nextElementSibling;
+			let neighbour = null;
+
+			if (prev) {
+				const rect = prev.getBoundingClientRect();
+				if (center < rect.top + rect.height / 2) neighbour = prev;
+			}
+			if (!neighbour && next) {
+				const rect = next.getBoundingClientRect();
+				if (center > rect.top + rect.height / 2) neighbour = next;
+			}
+			if (!neighbour) return;
+
+			const rowTop = row.getBoundingClientRect().top;
+			const neighbourTop = neighbour.getBoundingClientRect().top;
+
+			if (neighbour === prev) {
+				container.insertBefore(row, prev);
+			} else {
+				container.insertBefore(row, next.nextElementSibling);
+			}
+
+			// Moving the row in the page drops the pointer capture, take it again so the drag keeps going
+			handle.setPointerCapture(ev.pointerId);
+
+			// Keep the dragged row under the finger after the layout shifted
+			startY += row.getBoundingClientRect().top - rowTop;
+			row.style.transform = `translateY(${ev.clientY - startY}px)`;
+
+			// Slide the neighbour into its new place instead of jumping
+			const delta = neighbourTop - neighbour.getBoundingClientRect().top;
+			neighbour.style.transition = "none";
+			neighbour.style.transform = `translateY(${delta}px)`;
+			neighbour.getBoundingClientRect();
+			neighbour.style.transition = "";
+			neighbour.style.transform = "";
+		};
+
+		const stop = () => {
+			handle.removeEventListener("pointermove", onMove);
+			handle.removeEventListener("pointerup", onEnd);
+			handle.removeEventListener("pointercancel", onEnd);
+		};
+
+		const onEnd = () => {
+			stop();
+			if (!dragging) return;
+
+			// Glide the row into its slot
+			row.classList.remove("dragging");
+			row.style.transform = "";
+			setTimeout(() => container.classList.remove("reordering"), 300);
+
+			onDrop();
+		};
+
+		handle.addEventListener("pointermove", onMove);
+		handle.addEventListener("pointerup", onEnd);
+		handle.addEventListener("pointercancel", onEnd);
+	});
+}
+
+// Save the order of the tasks on screen, tasks hidden by a search or filter keep their place
+function saveTaskOrder(body) {
+	const ids = [...body.querySelectorAll(".task-card")].map((card) => card.dataset.taskId);
+	const shown = new Set(ids);
+	const reordered = ids.map((id) => taskList.find((t) => t.id === id));
+	let next = 0;
+
+	taskList = taskList.map((t) => (shown.has(t.id) ? reordered[next++] : t));
+	saveToStorage();
+}
+
+// Move a completed task after a short delay, never while the user is typing or dragging
+// (rebuilding the board would drop the focus, the text being written or the dragged card)
 function scheduleReorder(task, delay = REORDER_DELAY) {
 	clearTimeout(reorderTimers.get(task.id));
 	reorderTimers.set(
@@ -337,7 +475,7 @@ function scheduleReorder(task, delay = REORDER_DELAY) {
 			reorderTimers.delete(task.id);
 			if (!taskList.includes(task)) return;
 
-			if (document.activeElement?.classList.contains("task-title")) {
+			if (document.activeElement?.classList.contains("task-title") || board.querySelector(".dragging")) {
 				scheduleReorder(task, 400);
 				return;
 			}
@@ -365,6 +503,9 @@ function createTaskCard(task) {
 			<div class="task-info-container">
 				<p class="task-title" contenteditable="true"></p>
 			</div>
+			<button class="drag-handle" aria-label="Reordenar tarea">
+				<img src="./assets/icons/dots-six-vertical.svg" alt="">
+			</button>
 		</div>
 		<button class="delete-btn-icon" aria-label="Eliminar tarea">
 			<img src="./assets/icons/trash.svg" alt="">
@@ -431,7 +572,14 @@ function createTaskCard(task) {
 
 	deleteBtn.addEventListener("click", () => deleteTask(task));
 
-	const swipe = setupSwipe(card, content, deleteBtn, title);
+	const swipe = setupSwipe(card, content, deleteBtn, title, () => deleteTask(task));
+
+	// The handle sits where the swipe starts, so only a vertical move drags the task
+	setupReorder(card, card.querySelector(".drag-handle"), {
+		waitForVertical: true,
+		onStart: () => closeOpenCard?.(),
+		onDrop: () => saveTaskOrder(card.parentElement),
+	});
 
 	// Play the entrance animation for new tasks
 	if (task.id === lastCreatedTaskId) {
@@ -946,79 +1094,12 @@ fileInput.addEventListener("change", (e) => {
 const settingsScreen = document.getElementById("settingsScreen");
 const settingsLists = document.getElementById("settingsLists");
 
-// Let a list row be dragged up or down by its handle, the new order is saved when it is dropped
-function setupListReorder(row, handle) {
-	handle.addEventListener("pointerdown", (e) => {
-		if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-		e.preventDefault();
-		handle.setPointerCapture(e.pointerId);
-
-		let startY = e.clientY;
-		row.classList.add("dragging");
-		settingsLists.classList.add("reordering");
-
-		const onMove = (ev) => {
-			row.style.transform = `translateY(${ev.clientY - startY}px)`;
-
-			// Swap places with a neighbour when the dragged row crosses its middle
-			const center = row.getBoundingClientRect().top + row.offsetHeight / 2;
-			const prev = row.previousElementSibling;
-			const next = row.nextElementSibling;
-			let neighbour = null;
-
-			if (prev) {
-				const rect = prev.getBoundingClientRect();
-				if (center < rect.top + rect.height / 2) neighbour = prev;
-			}
-			if (!neighbour && next) {
-				const rect = next.getBoundingClientRect();
-				if (center > rect.top + rect.height / 2) neighbour = next;
-			}
-			if (!neighbour) return;
-
-			const rowTop = row.getBoundingClientRect().top;
-			const neighbourTop = neighbour.getBoundingClientRect().top;
-
-			if (neighbour === prev) {
-				settingsLists.insertBefore(row, prev);
-			} else {
-				settingsLists.insertBefore(row, next.nextElementSibling);
-			}
-
-			// Keep the dragged row under the finger after the layout shifted
-			startY += row.getBoundingClientRect().top - rowTop;
-			row.style.transform = `translateY(${ev.clientY - startY}px)`;
-
-			// Slide the neighbour into its new place instead of jumping
-			const delta = neighbourTop - neighbour.getBoundingClientRect().top;
-			neighbour.style.transition = "none";
-			neighbour.style.transform = `translateY(${delta}px)`;
-			neighbour.getBoundingClientRect();
-			neighbour.style.transition = "";
-			neighbour.style.transform = "";
-		};
-
-		const onEnd = () => {
-			handle.removeEventListener("pointermove", onMove);
-			handle.removeEventListener("pointerup", onEnd);
-			handle.removeEventListener("pointercancel", onEnd);
-
-			// Glide the row into its slot
-			row.classList.remove("dragging");
-			row.style.transform = "";
-			setTimeout(() => settingsLists.classList.remove("reordering"), 300);
-
-			// Apply the new order to the lists and the main screen
-			const order = [...settingsLists.querySelectorAll(".settings-row")].map((r) => r.dataset.columnId);
-			columnList.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-			saveToStorage();
-			renderBoard();
-		};
-
-		handle.addEventListener("pointermove", onMove);
-		handle.addEventListener("pointerup", onEnd);
-		handle.addEventListener("pointercancel", onEnd);
-	});
+// Save the new order of the lists and show it on the main screen
+function saveListOrder() {
+	const order = [...settingsLists.querySelectorAll(".settings-row")].map((r) => r.dataset.columnId);
+	columnList.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+	saveToStorage();
+	renderBoard();
 }
 
 // Render the list rows in settings
@@ -1039,10 +1120,10 @@ function renderSettingsLists() {
 		row.dataset.columnId = column.id;
 
 		const handle = document.createElement("button");
-		handle.classList.add("settings-handle");
+		handle.classList.add("drag-handle");
 		handle.setAttribute("aria-label", "Reordenar lista");
 		handle.innerHTML = `<img src="./assets/icons/dots-six-vertical.svg" alt="">`;
-		setupListReorder(row, handle);
+		setupReorder(row, handle, { onDrop: saveListOrder });
 
 		const input = document.createElement("input");
 		input.classList.add("settings-input");
