@@ -91,6 +91,13 @@ svg {
 	width: 100%;
 }
 
+/* Icons can not be dragged or held as images */
+img {
+	-webkit-user-drag: none;
+	-webkit-touch-callout: none;
+	user-select: none;
+}
+
 /* Buttons */
 .btn {
 	padding: 0.7rem 1.6rem;
@@ -483,6 +490,7 @@ body.settings-open .floating-btn {
 .drag-handle img {
 	width: 100%;
 	height: 100%;
+	pointer-events: none;
 }
 
 /* Row lifted while it is dragged */

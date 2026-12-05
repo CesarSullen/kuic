@@ -358,6 +358,9 @@ function setupSwipe(card, content, deleteBtn, title, onDelete) {
 // Let a row be dragged up or down by its handle, onDrop runs once it is released
 // With waitForVertical the drag only starts on a vertical move, a sideways move is left to the swipe
 function setupReorder(row, handle, { onDrop, onStart = null, waitForVertical = false }) {
+	// Holding the handle must not open the context menu
+	handle.addEventListener("contextmenu", (e) => e.preventDefault());
+
 	handle.addEventListener("pointerdown", (e) => {
 		if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
 		e.preventDefault();
