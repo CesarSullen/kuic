@@ -1,5 +1,5 @@
 // Cache version
-const CACHE_NAME = "kuic-v1.2.1";
+const CACHE_NAME = "kuic-v1.3.0";
 
 const STATIC_ASSETS = [
   // Page
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "./css/style.css",
   "./js/main.js",
   "./js/supabase-config.js",
+  "./js/account.js",
   "./manifest.json",
 
   // Assets
@@ -29,6 +30,7 @@ const STATIC_ASSETS = [
   "./assets/icons/dots-six-vertical.svg",
   "./assets/icons/x-circle-fill.svg",
   "./assets/icons/trash.svg",
+  "./assets/icons/google-logo.svg",
 
   // Screenshots
   "./assets/screenshots/mobile-1.png",

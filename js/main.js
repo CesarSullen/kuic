@@ -90,7 +90,10 @@ function saveToStorage() {
 	} catch (err) {
 		console.error("Could not save data:", err);
 		showToast("No se pudo guardar. Revisa el espacio disponible");
+		return;
 	}
+
+	scheduleCloudPush();
 }
 
 // Read a saved JSON array, keeping a backup of anything unreadable
@@ -148,6 +151,21 @@ function syncFromStorage() {
 		renderBoard();
 		if (settingsScreen.classList.contains("open")) renderSettingsLists();
 	}
+}
+
+// True while a task title is being typed, the board must not be rebuilt under it
+function isEditingTask() {
+	return Boolean(document.activeElement?.classList.contains("task-title"));
+}
+
+// Replace the lists with the ones that came from the cloud
+function applyCloudData(data) {
+	columnList = data.columns;
+	taskList = data.tasks;
+
+	saveToStorage();
+	renderBoard();
+	if (settingsScreen.classList.contains("open")) renderSettingsLists();
 }
 
 window.addEventListener("storage", (e) => {
@@ -920,8 +938,9 @@ function syncOverlayToViewport() {
 }
 
 // Show an in-app dialog
-function openDialog({ title, message = "", withInput = false, confirmText = "Aceptar", danger = false }) {
+function openDialog({ title, message = "", withInput = false, confirmText = "Aceptar", danger = false, alert = false }) {
 	return new Promise((resolve) => {
+		modalCancel.hidden = alert;
 		modalTitle.textContent = title;
 		modalMessage.textContent = message;
 		modalMessage.hidden = !message;
@@ -1267,6 +1286,7 @@ function handleLaunchParams() {
 loadFromStorage();
 renderBoard();
 handleLaunchParams();
+initAccount();
 
 // Track the visit once the page finished loading
 window.addEventListener("load", () => setTimeout(() => trackProjectActivity("Kuic"), 1500));

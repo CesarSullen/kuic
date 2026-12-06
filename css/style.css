@@ -70,6 +70,7 @@ body {
 .task-title,
 .settings-input,
 .modal-input,
+.auth-input,
 .search-input {
 	-webkit-user-select: text;
 	user-select: text;
@@ -734,7 +735,8 @@ body.settings-open .floating-btn {
 	opacity: 0.7;
 }
 
-.modal-input {
+.modal-input,
+.auth-input {
 	width: 100%;
 	padding: 0.8rem 1rem;
 	font-size: 16px;
@@ -744,7 +746,8 @@ body.settings-open .floating-btn {
 	border-radius: var(--border-radius);
 }
 
-.modal-input:focus {
+.modal-input:focus,
+.auth-input:focus {
 	border-color: var(--accent);
 }
 
@@ -980,6 +983,118 @@ body.settings-open .app-content {
 	text-align: center;
 	font-size: 0.8rem;
 	opacity: 0.4;
+}
+
+/* ACCOUNT */
+.settings-row-button {
+	width: 100%;
+	font-size: 1rem;
+	text-align: left;
+	background: transparent;
+	cursor: pointer;
+}
+
+.settings-row-button:active {
+	opacity: 0.6;
+}
+
+.settings-row-button.danger {
+	color: #ff4444;
+}
+
+.settings-row-value {
+	min-width: 0;
+	margin-left: auto;
+	overflow: hidden;
+	font-size: 0.85rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0.5;
+}
+
+.settings-link .settings-row-value + img {
+	flex-shrink: 0;
+}
+
+/* Sign-in screen, above the settings */
+.auth-screen {
+	z-index: 950;
+}
+
+.auth-tabs {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	background: var(--dark-light);
+	border: var(--border-subtle);
+	border-radius: var(--border-radius);
+}
+
+.auth-tabs[hidden] {
+	display: none;
+}
+
+.auth-tab {
+	flex: 1;
+	padding: 0.6rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: var(--text-light);
+	background: transparent;
+	border-radius: 12px;
+	opacity: 0.6;
+	cursor: pointer;
+}
+
+.auth-tab.active {
+	color: black;
+	background: var(--accent);
+	opacity: 1;
+}
+
+.auth-form {
+	display: none;
+	flex-direction: column;
+	gap: var(--gap-small);
+	margin-top: var(--gap-small);
+}
+
+.auth-form.active {
+	display: flex;
+}
+
+.auth-note {
+	font-size: 0.9rem;
+	line-height: 1.4;
+	opacity: 0.6;
+}
+
+.auth-link {
+	align-self: flex-start;
+	padding: 0.25rem;
+	font-size: 0.9rem;
+	color: var(--accent);
+	background: transparent;
+	cursor: pointer;
+}
+
+.btn-accent {
+	background: var(--accent);
+}
+
+.btn-oauth {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	color: var(--text-light);
+	background: var(--dark-light);
+	border: var(--border-subtle);
+}
+
+.btn-oauth img {
+	width: 20px;
+	height: 20px;
 }
 
 /* Dialogs as bottom sheet on phones */

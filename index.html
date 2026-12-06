@@ -117,6 +117,9 @@
         <h3 class="settings-section-title">Listas</h3>
         <div class="settings-group" id="settingsLists"></div>
 
+        <h3 class="settings-section-title">Cuenta</h3>
+        <div class="settings-group" id="settingsAccount"></div>
+
         <h3 class="settings-section-title">Datos</h3>
         <div class="data-buttons">
           <button class="btn data-btn" id="importBtn">
@@ -168,7 +171,146 @@
           </a>
         </div>
 
-        <p class="settings-version">Kuic v1.2.1</p>
+        <p class="settings-version">Kuic v1.3.0</p>
+      </div>
+    </div>
+
+    <div
+      class="settings-screen auth-screen"
+      id="authScreen"
+      role="dialog"
+      aria-label="Cuenta"
+      inert
+    >
+      <div class="settings-inner">
+        <div class="settings-topbar">
+          <button class="settings-back" id="authBack" aria-label="Volver">
+            <img src="./assets/icons/caret-left.svg" alt="" />
+          </button>
+          <h2 class="settings-heading" id="authHeading">Cuenta</h2>
+        </div>
+
+        <div class="auth-tabs" id="authTabs">
+          <button class="auth-tab active" data-auth-tab="login">Entrar</button>
+          <button class="auth-tab" data-auth-tab="register">
+            Crear cuenta
+          </button>
+        </div>
+
+        <form class="auth-form active" data-auth-form="login" novalidate>
+          <input
+            class="auth-input"
+            id="loginEmail"
+            type="email"
+            placeholder="Correo"
+            aria-label="Correo"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <input
+            class="auth-input"
+            id="loginPassword"
+            type="password"
+            placeholder="Contraseña"
+            aria-label="Contraseña"
+            autocomplete="current-password"
+          />
+          <button
+            class="auth-link"
+            type="button"
+            data-auth-tab="forgot"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+          <button class="btn btn-accent" type="submit">Entrar</button>
+          <button
+            class="btn btn-oauth"
+            type="button"
+            data-auth-action="google"
+          >
+            <img src="./assets/icons/google-logo.svg" alt="" />
+            Continuar con Google
+          </button>
+          <p class="auth-note">
+            Si ya tienes cuenta en STOX, Banker u OnlyFrens, entra con el mismo
+            correo o con Google.
+          </p>
+        </form>
+
+        <form class="auth-form" data-auth-form="register" novalidate>
+          <input
+            class="auth-input"
+            id="registerEmail"
+            type="email"
+            placeholder="Correo"
+            aria-label="Correo"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <input
+            class="auth-input"
+            id="registerPassword"
+            type="password"
+            placeholder="Contraseña (mínimo 6 caracteres)"
+            aria-label="Contraseña"
+            autocomplete="new-password"
+          />
+          <input
+            class="auth-input"
+            id="registerConfirm"
+            type="password"
+            placeholder="Repite la contraseña"
+            aria-label="Repite la contraseña"
+            autocomplete="new-password"
+          />
+          <button class="btn btn-accent" type="submit">Crear cuenta</button>
+          <button
+            class="btn btn-oauth"
+            type="button"
+            data-auth-action="google"
+          >
+            <img src="./assets/icons/google-logo.svg" alt="" />
+            Continuar con Google
+          </button>
+        </form>
+
+        <form class="auth-form" data-auth-form="forgot" novalidate>
+          <p class="auth-note">
+            Escribe tu correo y te enviaremos un enlace para crear una
+            contraseña nueva.
+          </p>
+          <input
+            class="auth-input"
+            id="forgotEmail"
+            type="email"
+            placeholder="Correo"
+            aria-label="Correo"
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <button class="btn btn-accent" type="submit">Enviar enlace</button>
+          <button class="auth-link" type="button" data-auth-tab="login">
+            Volver a entrar
+          </button>
+        </form>
+
+        <form class="auth-form" data-auth-form="reset" novalidate>
+          <p class="auth-note">Escribe tu contraseña nueva.</p>
+          <input
+            class="auth-input"
+            id="resetPassword"
+            type="password"
+            placeholder="Contraseña nueva"
+            aria-label="Contraseña nueva"
+            autocomplete="new-password"
+          />
+          <button class="btn btn-accent" type="submit">
+            Guardar contraseña
+          </button>
+        </form>
       </div>
     </div>
 
@@ -205,6 +347,7 @@
     </div>
 
     <script src="./js/supabase-config.js"></script>
+    <script src="./js/account.js"></script>
     <script src="./js/main.js"></script>
   </body>
 </html>

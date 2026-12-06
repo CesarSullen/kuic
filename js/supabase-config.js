@@ -1,6 +1,7 @@
 const SUPABASE_URL = "https://iyitiknnrcsmbwwwwolu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WdjU1jQEjusa7dt-3hERYQ__GSokW1B";
 const SUPABASE_SDK = "./js/supabase.js";
+const AUTH_REDIRECT_URL = "https://cesarsullen.github.io/kuic/";
 
 // Load the self-hosted Supabase SDK on demand, so it never delays the app
 function loadSupabaseClient(timeoutMs = 8000) {
