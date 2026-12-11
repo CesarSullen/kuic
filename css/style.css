@@ -1,31 +1,29 @@
 @font-face {
 	font-family: "Lora";
-	src: url("../typography/Lora-Bold.ttf") format("truetype");
+	src: url("../typography/Lora-Bold.woff2") format("woff2");
 	font-weight: 600;
 }
 @font-face {
 	font-family: "Lora";
-	src: url("../typography/Lora-Regular.ttf") format("truetype");
+	src: url("../typography/Lora-Regular.woff2") format("woff2");
 	font-weight: 400;
 }
 @font-face {
 	font-family: "GoogleSans";
-	src: url("../typography/GoogleSans-Regular.ttf") format("truetype");
+	src: url("../typography/GoogleSans-Regular.woff2") format("woff2");
 	font-weight: 400;
 }
 @font-face {
 	font-family: "GoogleSans";
-	src: url("../typography/GoogleSans-Bold.ttf") format("truetype");
+	src: url("../typography/GoogleSans-Bold.woff2") format("woff2");
 	font-weight: 600;
 }
 
 * {
 	margin: 0;
 	padding: 0;
-	outline: none;
 	box-sizing: border-box;
 	border: none;
-	transition: all 0.3s ease;
 	list-style: none;
 	text-decoration: none;
 	font-family: "GoogleSans", sans-serif;
@@ -74,6 +72,7 @@ body {
 .search-input {
 	-webkit-user-select: text;
 	user-select: text;
+	transition: border-color 0.3s ease;
 }
 
 .body {
@@ -99,6 +98,29 @@ img {
 	user-select: none;
 }
 
+/* FOCUS */
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* Fields show focus with their own border or color */
+.search-input,
+.modal-input,
+.auth-input,
+.settings-input,
+.task-title {
+	outline: none;
+	transition:
+		text-decoration-color 0.3s ease,
+		opacity 0.3s ease;
+}
+
+/* Rows inside clipped groups draw the ring inwards */
+.settings-group :focus-visible {
+	outline-offset: -2px;
+}
+
 /* Buttons */
 .btn {
 	padding: 0.7rem 1.6rem;
@@ -114,6 +136,7 @@ img {
 	overflow: hidden;
 	background: #fafafa;
 	color: black;
+	transition: transform 0.3s ease;
 }
 
 .btn:hover {
@@ -154,6 +177,7 @@ img {
 	background: transparent;
 	cursor: pointer;
 	opacity: 0.85;
+	transition: transform 0.3s ease;
 }
 
 .settings-btn:active {
@@ -181,6 +205,9 @@ img {
 	border-radius: 1000px;
 	cursor: pointer;
 	z-index: 999;
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease;
 }
 
 body.settings-open .floating-btn {
@@ -224,6 +251,10 @@ body.settings-open .floating-btn {
 	text-align: left;
 	color: inherit;
 	cursor: pointer;
+	transition:
+		transform 0.3s ease,
+		border-color 0.3s ease,
+		background-color 0.3s ease;
 }
 
 .task-stat:active {
@@ -335,7 +366,6 @@ body.settings-open .floating-btn {
 	justify-content: center;
 	width: 100%;
 	height: 100%;
-	gap: 0.2rem;
 	padding: var(--padding-small);
 	box-shadow: var(--shadow-light);
 	background-color: var(--dark-light);
@@ -351,10 +381,6 @@ body.settings-open .floating-btn {
 	cursor: pointer;
 	text-transform: uppercase;
 	font-weight: 600;
-}
-
-.btn-icon {
-	max-width: 28px;
 }
 
 /* List tabs */
@@ -393,6 +419,10 @@ body.settings-open .floating-btn {
 	border-radius: 1000px;
 	cursor: pointer;
 	opacity: 0.7;
+	transition:
+		color 0.3s ease,
+		background-color 0.3s ease,
+		opacity 0.3s ease;
 }
 
 .list-tab.active {
@@ -518,7 +548,9 @@ body.settings-open .floating-btn {
 	user-select: none;
 	transform: translateY(0) scale(1);
 	transition:
-		all 0.3s ease,
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		box-shadow 0.3s ease,
 		background-color 0s linear 0.3s;
 	position: relative;
 	overflow: hidden;
@@ -530,7 +562,9 @@ body.settings-open .floating-btn {
 .task-card.open {
 	background-color: #ff4444;
 	transition:
-		all 0.3s ease,
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		box-shadow 0.3s ease,
 		background-color 0s;
 }
 
@@ -554,6 +588,9 @@ body.settings-open .floating-btn {
 	padding: 2px;
 	position: relative;
 	z-index: 1;
+	transition:
+		transform 0.3s ease,
+		background-color 0.3s ease;
 }
 
 .task-card.completed .complete-btn-checkbox {
@@ -674,6 +711,7 @@ body.settings-open .floating-btn {
 .delete-btn-icon img {
 	width: 30px;
 	height: 30px;
+	transition: transform 0.3s ease;
 }
 
 /* Icon grows once the swipe is long enough to delete */
@@ -685,42 +723,125 @@ body.settings-open .floating-btn {
 .modal-overlay {
 	position: fixed;
 	inset: 0;
-	display: flex;
-	align-items: center;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	display: none;
+	align-items: flex-end;
 	justify-content: center;
-	padding: var(--padding);
+	overflow: clip;
+	color: var(--text-light);
 	background: rgba(0, 0, 0, 0.6);
 	backdrop-filter: blur(6px);
 	-webkit-backdrop-filter: blur(6px);
+	overscroll-behavior: contain;
 	opacity: 0;
 	pointer-events: none;
 	z-index: 1000;
+	transition:
+		opacity 0.3s ease,
+		display 0.3s allow-discrete,
+		overlay 0.3s allow-discrete;
+}
+@media (min-width: 768px) {
+	.modal-overlay {
+		align-items: center;
+		padding: var(--padding);
+	}
 }
 
-.modal-overlay.visible {
+.modal-overlay::backdrop {
+	background: transparent;
+}
+
+.modal-overlay[open] {
+	display: flex;
 	opacity: 1;
 	pointer-events: auto;
+}
+@starting-style {
+	.modal-overlay[open] {
+		opacity: 0;
+	}
 }
 
 .modal {
 	width: 100%;
-	max-width: 360px;
 	display: flex;
 	flex-direction: column;
 	gap: var(--gap);
-	padding: 1.25rem;
+	padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
 	background: var(--dark-bg);
 	border: var(--border-subtle);
-	border-radius: var(--border-radius);
+	border-bottom: none;
+	border-radius: 24px 24px 0 0;
 	box-shadow: var(--shadow);
-	transform: scale(0.95);
+	transform: translateY(100%);
 	transition:
 		transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
 		opacity 0.3s ease;
 }
+@media (min-width: 768px) {
+	.modal {
+		max-width: 360px;
+		padding: 1.25rem;
+		border-bottom: var(--border-subtle);
+		border-radius: var(--border-radius);
+		transform: scale(0.95);
+	}
+}
 
-.modal-overlay.visible .modal {
-	transform: scale(1);
+/* Sheet grabber */
+.modal::before {
+	content: "";
+	align-self: center;
+	width: 40px;
+	height: 5px;
+	margin-bottom: -0.25rem;
+	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.2);
+}
+@media (min-width: 768px) {
+	.modal::before {
+		display: none;
+	}
+}
+
+/* The keyboard moves the sheet, so it only slides a little */
+.modal-overlay.with-input .modal {
+	opacity: 0;
+	transform: translateY(48px);
+}
+@media (min-width: 768px) {
+	.modal-overlay.with-input .modal {
+		opacity: 1;
+		transform: scale(0.95);
+	}
+}
+
+.modal-overlay[open] .modal {
+	opacity: 1;
+	transform: none;
+}
+@starting-style {
+	.modal-overlay[open] .modal {
+		transform: translateY(100%);
+	}
+
+	.modal-overlay.with-input[open] .modal {
+		opacity: 0;
+		transform: translateY(48px);
+	}
+}
+@media (min-width: 768px) {
+	@starting-style {
+		.modal-overlay[open] .modal,
+		.modal-overlay.with-input[open] .modal {
+			opacity: 1;
+			transform: scale(0.95);
+		}
+	}
 }
 
 .modal-title {
@@ -737,6 +858,7 @@ body.settings-open .floating-btn {
 
 .modal-input,
 .auth-input {
+	transition: border-color 0.3s ease;
 	width: 100%;
 	padding: 0.8rem 1rem;
 	font-size: 16px;
@@ -798,6 +920,9 @@ body.settings-open .floating-btn {
 	display: flex;
 	align-items: center;
 	gap: 0.9rem;
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease;
 }
 
 .toast.visible {
@@ -868,6 +993,7 @@ body.settings-open .app-content {
 	border-radius: 50%;
 	background: transparent;
 	cursor: pointer;
+	transition: transform 0.3s ease;
 }
 
 .settings-back:active {
@@ -913,6 +1039,10 @@ body.settings-open .app-content {
 	gap: var(--gap-small);
 	min-height: 52px;
 	padding: 0 var(--padding-small) 0 var(--padding);
+	transition:
+		transform 0.3s ease,
+		opacity 0.3s ease,
+		background-color 0.3s ease;
 }
 
 .settings-row {
@@ -938,6 +1068,7 @@ body.settings-open .app-content {
 	font-size: 16px;
 	color: var(--text-light);
 	background: transparent;
+	transition: color 0.3s ease;
 }
 
 .settings-input:focus {
@@ -951,6 +1082,7 @@ body.settings-open .app-content {
 	border-radius: 50%;
 	background: transparent;
 	cursor: pointer;
+	transition: transform 0.3s ease;
 }
 
 .settings-icon-btn:active {
@@ -971,10 +1103,6 @@ body.settings-open .app-content {
 	width: 18px;
 	height: 18px;
 	opacity: 0.5;
-}
-
-.settings-link:hover {
-	color: var(--accent);
 }
 
 .settings-version {
@@ -1044,6 +1172,10 @@ body.settings-open .app-content {
 	border-radius: 12px;
 	opacity: 0.6;
 	cursor: pointer;
+	transition:
+		color 0.3s ease,
+		background-color 0.3s ease,
+		opacity 0.3s ease;
 }
 
 .auth-tab.active {
@@ -1095,41 +1227,4 @@ body.settings-open .app-content {
 .btn-oauth img {
 	width: 20px;
 	height: 20px;
-}
-
-/* Dialogs as bottom sheet on phones */
-@media (max-width: 700px) {
-	.modal-overlay {
-		align-items: flex-end;
-		padding: 0;
-		overscroll-behavior: contain;
-	}
-
-	.modal {
-		max-width: none;
-		padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-		border-radius: 24px 24px 0 0;
-		border-bottom: none;
-		transform: translateY(100%);
-	}
-
-	.modal::before {
-		content: "";
-		align-self: center;
-		width: 40px;
-		height: 5px;
-		margin-bottom: -0.25rem;
-		border-radius: 3px;
-		background: rgba(255, 255, 255, 0.2);
-	}
-
-	.modal-overlay.with-input .modal {
-		opacity: 0;
-		transform: translateY(48px);
-	}
-
-	.modal-overlay.visible .modal {
-		opacity: 1;
-		transform: translateY(0);
-	}
 }

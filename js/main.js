@@ -951,9 +951,8 @@ function openDialog({ title, message = "", withInput = false, confirmText = "Ace
 		modalOverlay.classList.toggle("with-input", withInput);
 
 		const finish = (result) => {
-			modalOverlay.classList.remove("visible");
-			modalOverlay.inert = true;
 			modalInput.blur();
+			modalOverlay.close();
 
 			window.visualViewport?.removeEventListener("resize", syncOverlayToViewport);
 			window.visualViewport?.removeEventListener("scroll", syncOverlayToViewport);
@@ -971,8 +970,8 @@ function openDialog({ title, message = "", withInput = false, confirmText = "Ace
 		modalOverlay.onclick = (e) => {
 			if (e.target === modalOverlay) cancel();
 		};
+		modalOverlay.oncancel = cancel;
 		modalOverlay.onkeydown = (e) => {
-			if (e.key === "Escape") cancel();
 			if (e.key === "Enter" && e.target === modalInput) confirm();
 		};
 
@@ -980,8 +979,7 @@ function openDialog({ title, message = "", withInput = false, confirmText = "Ace
 		window.visualViewport?.addEventListener("scroll", syncOverlayToViewport);
 
 		// Show the dialog and focus the input
-		modalOverlay.inert = false;
-		modalOverlay.classList.add("visible");
+		if (!modalOverlay.open) modalOverlay.showModal();
 		if (withInput) modalInput.focus();
 	});
 }
@@ -993,7 +991,7 @@ const toastAction = document.getElementById("toastAction");
 let toastTimer = null;
 
 // Show a toast message
-function showToast(message, { actionText = "", onAction = null } = {}) {
+function showToast(message, { actionText = "", onAction = null, duration = actionText ? 5000 : 2200 } = {}) {
 	toastText.textContent = message;
 	toastAction.textContent = actionText;
 	toastAction.hidden = !actionText;
@@ -1007,7 +1005,7 @@ function showToast(message, { actionText = "", onAction = null } = {}) {
 
 	toast.classList.add("visible");
 	clearTimeout(toastTimer);
-	toastTimer = setTimeout(() => toast.classList.remove("visible"), actionText ? 5000 : 2200);
+	toastTimer = setTimeout(() => toast.classList.remove("visible"), duration);
 }
 
 // Export data as a JSON file
@@ -1199,7 +1197,7 @@ document.getElementById("settingsBtn").addEventListener("click", openSettings);
 document.getElementById("settingsBack").addEventListener("click", closeSettings);
 
 document.addEventListener("keydown", (e) => {
-	const dialogOpen = modalOverlay.classList.contains("visible");
+	const dialogOpen = modalOverlay.open;
 	if (e.key === "Escape" && !dialogOpen && settingsScreen.classList.contains("open")) {
 		closeSettings();
 	}
@@ -1291,7 +1289,10 @@ initAccount();
 // Track the visit once the page finished loading
 window.addEventListener("load", () => setTimeout(() => trackProjectActivity("Kuic"), 1500));
 
-// Register the service worker for offline use
-if ("serviceWorker" in navigator) {
-	navigator.serviceWorker.register("./sw.js").catch(console.error);
-}
+// Register the service worker for offline use and offer its updates
+watchServiceWorker({
+	onUpdate: (apply) =>
+		showToast("Nueva versión", { actionText: "Actualizar", onAction: apply, duration: 10000 }),
+	// Never reload on its own over something being typed
+	isBusy: () => modalOverlay.open || authScreen.classList.contains("open") || isEditingTask(),
+});

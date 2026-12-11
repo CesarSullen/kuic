@@ -1,5 +1,5 @@
 // Cache version
-const CACHE_NAME = "kuic-v1.3.0";
+const CACHE_NAME = "kuic-v1.3.1";
 
 const STATIC_ASSETS = [
   // Page
@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   "./index.html",
   "./css/style.css",
   "./js/main.js",
+  "./js/sw-update.js",
   "./js/supabase-config.js",
   "./js/account.js",
   "./manifest.json",
@@ -15,8 +16,6 @@ const STATIC_ASSETS = [
   "./assets/icons/check-bold.svg",
   "./assets/icons/check-circle-fill.svg",
   "./assets/icons/clock-countdown-fill.svg",
-  "./assets/icons/cloud-arrow-down-fill.svg",
-  "./assets/icons/cloud-arrow-up-fill.svg",
   "./assets/icons/logo-no-bg.png",
   "./assets/icons/logo.png",
   "./assets/icons/icon-192.png",
@@ -38,32 +37,40 @@ const STATIC_ASSETS = [
   "./assets/screenshots/desktop-wide.png",
 
   // Typography
-  "./typography/GoogleSans-Regular.ttf",
-  "./typography/GoogleSans-Bold.ttf",
-  "./typography/Lora-Regular.ttf",
-  "./typography/Lora-Bold.ttf",
+  "./typography/GoogleSans-Regular.woff2",
+  "./typography/GoogleSans-Bold.woff2",
+  "./typography/Lora-Regular.woff2",
+  "./typography/Lora-Bold.woff2",
 ];
 
 // Max time to wait for the network before giving up
 const NETWORK_TIMEOUT = 6000;
 
 // Core files needed to render the app: if these fail, the install fails
-const CORE_ASSETS = STATIC_ASSETS.slice(0, 6);
+const CORE_ASSETS = STATIC_ASSETS.slice(0, 7);
 
 // Install
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      await cache.addAll(CORE_ASSETS);
+      // Skip the HTTP cache so a new version never stores old files
+      const fresh = (url) => new Request(url, { cache: "reload" });
+      await cache.addAll(CORE_ASSETS.map(fresh));
 
       // The rest is best effort, one missing file must not block the update
       await Promise.allSettled(
-        STATIC_ASSETS.slice(CORE_ASSETS.length).map((url) => cache.add(url)),
+        STATIC_ASSETS.slice(CORE_ASSETS.length).map((url) =>
+          cache.add(fresh(url)),
+        ),
       );
     })(),
   );
+});
+
+// The page asks the waiting version to take over
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 // Activate
@@ -102,7 +109,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       // ignoreSearch lets "./?action=new" and share links open from cache
-      const cached = await caches.match(request, { ignoreSearch: true });
+      const current = await caches.open(CACHE_NAME);
+      const cached = await current.match(request, { ignoreSearch: true });
       if (cached) return cached;
 
       try {

@@ -673,7 +673,7 @@ authScreen.addEventListener("click", (event) => {
 // The sign-in screen closes before the settings underneath do
 document.addEventListener("keydown", (event) => {
 	if (event.key !== "Escape" || !authScreen.classList.contains("open")) return;
-	if (modalOverlay.classList.contains("visible")) return;
+	if (modalOverlay.open) return;
 
 	event.stopImmediatePropagation();
 	closeAuth();

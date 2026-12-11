@@ -123,20 +123,10 @@
         <h3 class="settings-section-title">Datos</h3>
         <div class="data-buttons">
           <button class="btn data-btn" id="importBtn">
-            <img
-              src="./assets/icons/cloud-arrow-down-fill.svg"
-              class="btn-icon"
-              alt=""
-            />
-            <span>Importar</span>
+            Importar
           </button>
           <button class="btn data-btn" id="exportBtn">
-            <img
-              src="./assets/icons/cloud-arrow-up-fill.svg"
-              class="btn-icon"
-              alt=""
-            />
-            <span>Exportar</span>
+            Exportar
           </button>
         </div>
 
@@ -314,13 +304,12 @@
       </div>
     </div>
 
-    <div class="modal-overlay" id="modalOverlay" inert>
-      <div
-        class="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modalTitle"
-      >
+    <dialog
+      class="modal-overlay"
+      id="modalOverlay"
+      aria-labelledby="modalTitle"
+    >
+      <div class="modal">
         <h2 class="modal-title" id="modalTitle"></h2>
         <p class="modal-message" id="modalMessage"></p>
         <input
@@ -340,7 +329,7 @@
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span id="toastText"></span>
       <button class="toast-action" id="toastAction" hidden></button>
@@ -348,6 +337,7 @@
 
     <script src="./js/supabase-config.js"></script>
     <script src="./js/account.js"></script>
+    <script src="./js/sw-update.js"></script>
     <script src="./js/main.js"></script>
   </body>
 </html>
